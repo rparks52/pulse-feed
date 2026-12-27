@@ -3,23 +3,35 @@ package com.goodgrandpa.pulse_feed.feed;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class FeedService {
-    private final List<FeedItem> feedItems = List.of(
-            new FeedItem(UUID.randomUUID().toString(), "bluesky", "randall", "Test1", "https://bluesky.com", Instant.now().minusSeconds(100)),
-            new FeedItem(UUID.randomUUID().toString(), "bluesky", "joe", "Test2", "https://bluesky.com", Instant.now().minusSeconds(500)),
-            new FeedItem(UUID.randomUUID().toString(), "hn", "mama", "Test3", "https://hn.com", Instant.now().minusSeconds(1000))
-    );
+    private final List<FeedAdapter> feedAdapters;
+    private static final int DEFAULT_FEED_LIMIT = 10;
+
+    public FeedService(List<FeedAdapter> feedAdapters) {
+        this.feedAdapters = feedAdapters;
+    }
 
     public List<FeedItem> getFeedItems(String source) {
-        if(source == null || source.isBlank())
-            return feedItems;
+        List<FeedItem> feedItems = new ArrayList<>();
+        if(source == null || source.isBlank()) {
+            for (FeedAdapter feedAdapter : feedAdapters) {
+                feedItems.addAll(feedAdapter.fetchLatest(DEFAULT_FEED_LIMIT));
+            }
+        } else {
+            FeedAdapter fd = feedAdapters.stream().filter(f -> f.sourceName().equalsIgnoreCase(source.trim())).findFirst().orElse(null);
+            if (fd != null) {
+                feedItems.addAll(fd.fetchLatest(DEFAULT_FEED_LIMIT));
+            }
+        }
+        if (!feedItems.isEmpty()) {
+            feedItems.sort(Comparator.comparing(FeedItem::publishedAt).reversed());
+        }
+        return feedItems;
 
-        return feedItems.stream().filter(item -> item.source().equalsIgnoreCase(source)).collect(Collectors.toList());
     }
 
 }
