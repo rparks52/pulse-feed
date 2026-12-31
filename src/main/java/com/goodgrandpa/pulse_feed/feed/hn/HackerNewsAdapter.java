@@ -54,7 +54,9 @@ public class HackerNewsAdapter implements FeedAdapter {
                 story.by(),
                 story.title(),
                 url,
-                Instant.ofEpochSecond(story.time())
+                Instant.ofEpochSecond(story.time()),
+                story.score(),
+                story.descendants()
         );
     }
 
